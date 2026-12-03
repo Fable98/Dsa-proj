@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Side {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+  IOC
+}
+
+enum OrderStatus {
+  OPEN
+  PARTIAL
+  FILLED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  balance      Float    @default(1000000)
+  createdAt    DateTime @default(now())
+  orders       Order[]
+}
+
+model Symbol {
+  id     String @id @default(uuid())
+  ticker String @unique
+  name   String
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  symbol    String
+  side      Side
+  type      OrderType
+  price     Float
+  qty       Int
+  filledQty Int         @default(0)
+  status    OrderStatus @default(OPEN)
+  seq       Int
+  createdAt DateTime    @default(now())
+
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  buyTrades  Trade[] @relation("BuyOrder")
+  sellTrades Trade[] @relation("SellOrder")
+
+  @@index([symbol, status])
+  @@index([userId, createdAt])
+}
+
+model Trade {
+  id          String   @id @default(uuid())
+  symbol      String
+  buyOrderId  String
+  sellOrderId String
+  price       Float
+  qty         Int
+  executedAt  DateTime @default(now())
+
+  buyOrder  Order @relation("BuyOrder", fields: [buyOrderId], references: [id], onDelete: Cascade)
+  sellOrder Order @relation("SellOrder", fields: [sellOrderId], references: [id], onDelete: Cascade)
+
+  @@index([symbol, executedAt])
+}
